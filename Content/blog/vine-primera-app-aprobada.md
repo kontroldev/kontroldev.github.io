@@ -77,15 +77,12 @@ Gracias a Julio César Fernández, mi mentor y profesor, un auténtico maestro J
 
 Y gracias a Jon Ander, manager de Apple Coding Academy, y a todo su equipo, por hacer posible esta formación. Jon siempre dice algo que se me ha quedado grabado: **invertir en ti es invertir en tu futuro**. Y si decides hacerlo, hacerlo con los mejores profesionales marca la diferencia.
 
-<<<<<<< HEAD
 <p class="app-store-badge">
 <a href="https://apps.apple.com/es/app/vi%C3%B1e/id6809613945" aria-label="Descargar Viñe en la App Store">
 <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/es-es?size=250x83" alt="Descargar en la App Store" height="50">
 </a>
 </p>
 
-=======
->>>>>>> origin/main
 <h2 id="esto-solo-acaba-de-empezar">Esto solo acaba de empezar</h2>
 
 Ahora empieza una etapa nueva: escuchar a los usuarios, mejorar Viñe, corregir lo que haga falta y seguir construyendo. Ya hay un roadmap para darle forma a esa evolución, pero hoy quería detenerme un momento a celebrar lo más importante.
