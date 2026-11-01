@@ -617,6 +617,22 @@ button:focus-visible {
   background: transparent;
   color: inherit;
 }
+/* Tablas en Markdown: desplazamiento horizontal en móvil para no desbordar la columna */
+.article-body table {
+  display: block;
+  overflow-x: auto;
+  width: 100%;
+  margin: 0 0 24px;
+  border-collapse: collapse;
+}
+.article-body th,
+.article-body td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.article-body th { background: var(--accent-soft); }
 /* Insignia oficial «Descargar en la App Store»: Apple pide respetar sus proporciones */
 .app-store-badge { margin: 32px 0; }
 .app-store-badge a { display: inline-block; }
