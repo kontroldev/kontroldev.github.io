@@ -535,6 +535,23 @@ button:focus-visible {
   border: 1px solid var(--accent);
   border-radius: 12px;
 }
+/* Imágenes del cuerpo de una nota que se pueden ampliar (ver site-footer.html). */
+.article-body .article-image { cursor: zoom-in; }
+.image-viewer {
+  max-width: 96vw;
+  max-height: 96vh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.image-viewer::backdrop { background: rgba(0, 0, 0, 0.85); }
+.image-viewer img {
+  display: block;
+  max-width: 96vw;
+  max-height: 96vh;
+  border-radius: 12px;
+  cursor: zoom-out;
+}
 .article-body {
   width: var(--shell);
   margin: 0 auto 80px;
