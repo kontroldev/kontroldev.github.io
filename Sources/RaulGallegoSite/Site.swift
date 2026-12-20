@@ -132,10 +132,23 @@ struct ProfileHome: HTML {
                 Section {
                     ProjectCard(
                         name: "Viñe",
-                        status: "En desarrollo",
+                        status: "Disponible en la App Store",
                         description: "Aplicación iOS para organizar colecciones de cómics, seguir series y próximos lanzamientos, e importar y leer archivos CBZ y PDF.",
-                        url: "https://github.com/kontroldev/PanelMax-App",
+                        links: [
+                            ProjectLink(title: "Web ↗", url: "https://kontroldesignstudio.com/vine"),
+                            ProjectLink(title: "App Store ↗", url: "https://apps.apple.com/es/app/vi%C3%B1e/id6809613945")
+                        ],
                         tags: ["Swift 6", "SwiftUI", "SwiftData", "StoreKit 2", "PDFKit"]
+                    )
+
+                    ProjectCard(
+                        name: "Vozenta",
+                        status: "En desarrollo",
+                        description: "Aplicación para Mac que transcribe audio y vídeo en local con modelos de Whisper, sin cuentas ni servidores externos.",
+                        links: [
+                            ProjectLink(title: "Ver web ↗", url: "https://kontroldesignstudio.com/vozenta")
+                        ],
+                        tags: ["Swift", "SwiftUI", "macOS", "Whisper"]
                     )
 
                     ProjectCard(
@@ -219,8 +232,21 @@ struct ProjectCard: HTML {
     let name: String
     let status: String
     let description: String
-    let url: String
+    let links: [ProjectLink]
     let tags: [String]
+
+    /// Convenience initializer for projects that only link to their repository.
+    init(name: String, status: String, description: String, url: String, tags: [String]) {
+        self.init(name: name, status: status, description: description, links: [ProjectLink(title: "Ver repositorio ↗", url: url)], tags: tags)
+    }
+
+    init(name: String, status: String, description: String, links: [ProjectLink], tags: [String]) {
+        self.name = name
+        self.status = status
+        self.description = description
+        self.links = links
+        self.tags = tags
+    }
 
     var body: some HTML {
         Section {
@@ -231,10 +257,20 @@ struct ProjectCard: HTML {
             .class("project-heading")
             Text(description).class("project-description")
             TagRow(tags: tags)
-            Link("Ver repositorio ↗", target: url).class("project-link")
+            Section {
+                ForEach(links) { link in
+                    Link(link.title, target: link.url).class("project-link")
+                }
+            }
+            .class("project-links")
         }
         .class("project-profile-card")
     }
+}
+
+struct ProjectLink {
+    let title: String
+    let url: String
 }
 
 struct TagRow: HTML {
