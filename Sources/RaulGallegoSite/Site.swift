@@ -2,9 +2,34 @@ import Foundation
 import Ignite
 
 struct SiteLayout: Layout {
+    @Environment(\.page) private var page
+    @Environment(\.articles) private var articles
+
+    private var path: String {
+        page.url.path()
+    }
+
+    private var language: SiteLanguage {
+        SiteLanguage(path: path)
+    }
+
+    /// Página equivalente en el otro idioma. Si una nota aún no está traducida,
+    /// se enlaza al blog del otro idioma para no llevar a una página inexistente.
+    private var switchLanguagePath: String {
+        let target = counterpartPath(of: path)
+        let otherLanguage = language.other
+        guard target.hasPrefix(otherLanguage.path("/blog/")), target != otherLanguage.path("/blog/") else {
+            return target
+        }
+
+        let normalizedTarget = target.trimmingSuffix("/")
+        let exists = articles.all.contains { $0.path.trimmingSuffix("/") == normalizedTarget }
+        return exists ? target : otherLanguage.path("/blog/")
+    }
+
     var body: some Document {
         Head {
-            MetaLink(href: "/css/main.css?v=20260925-9", rel: .stylesheet)
+            MetaLink(href: "/css/main.css?v=20261226-1", rel: .stylesheet)
             MetaLink(href: "/favicon.svg", rel: .icon)
             MetaTag(name: "theme-color", content: "#f5f5f7")
             MetaTag(name: "color-scheme", content: "light dark")
@@ -12,32 +37,74 @@ struct SiteLayout: Layout {
             MetaTag(name: "twitter:card", content: "summary_large_image")
         }
         Body {
-            Include("site-header.html")
+            siteHeader(language: language, switchLanguagePath: switchLanguagePath)
+            Include("theme-toggle.html")
             content
-            Include("site-footer.html")
+            siteFooter(language: language)
+            Include("image-viewer.html")
         }
     }
 }
 
+/// Cabecera común. Se genera en Swift para traducir los textos y enlazar
+/// la misma página en el otro idioma.
+func siteHeader(language: SiteLanguage, switchLanguagePath: String) -> String {
+    let strings = language.strings
+    let home = language.path("/")
+    return """
+    <a class="skip-link" href="#contenido">\(strings.skipToContent)</a>
+    <header class="site-header">
+      <nav class="nav shell" aria-label="\(strings.mainNavigation)">
+        <a class="signature" href="\(home)" aria-label="\(strings.homeLabel)"><span class="signature-mark">RG</span><span>Raúl Gallego</span></a>
+        <div class="nav-links">
+          <a href="\(home)#experiencia">\(strings.navExperience)</a>
+          <a href="\(home)#formacion">\(strings.navEducation)</a>
+          <a href="\(home)#proyectos">\(strings.navProjects)</a>
+          <a href="\(language.path("/blog/"))">Blog</a>
+        </div>
+        <div class="nav-tools">
+          <a href="https://github.com/kontroldev" rel="me" aria-label="GitHub">GitHub</a>
+          <a class="lang-switch" href="\(switchLanguagePath)" hreflang="\(language.other.code)" lang="\(language.other.code)" aria-label="\(strings.switchLanguageLabel)">\(strings.switchLanguage)</a>
+          <button id="theme-toggle" type="button" aria-label="\(strings.toggleTheme)">◐</button>
+        </div>
+      </nav>
+    </header>
+    """
+}
+
+func siteFooter(language: SiteLanguage) -> String {
+    """
+    <footer class="site-footer"><div class="footer shell"><p class="footer-links"><a href="https://www.linkedin.com/in/raulgallegoalonso">LinkedIn</a><a href="https://github.com/kontroldev">GitHub</a><a href="\(language.path("/feed.rss"))">RSS</a></p><p>© 2026 Raúl Gallego · KontrolDev</p><p class="footer-tech">\(language.strings.footerTech)</p></div></footer>
+    """
+}
+
 struct RaulGallegoSite: Site {
     var name = "Raúl Gallego"
-    var titleSuffix = " — Desarrollo iOS"
+    var titleSuffix = SiteStrings.spanish.titleSuffix
     var description: String? = "Notas de Raúl Gallego sobre Swift, desarrollo para plataformas Apple y Viñe."
     var url = URL(string: "https://kontroldev.github.io")!
     var author = "Raúl Gallego"
     var language: Language = .spanishSpain
-    var homePage = Home()
+    var homePage = Home(language: .spanish)
     var layout = SiteLayout()
     var useDefaultBootstrapURLs: BootstrapOptions = .none
     var builtInIconsEnabled: BootstrapOptions = .none
     var feedConfiguration = FeedConfiguration(
         mode: .descriptionOnly,
         contentCount: 20,
-        contentTypes: ["blog"]
+        contentTypes: [SiteLanguage.spanish.articleType]
     )
 
+    /// Las páginas en inglés se declaran aquí porque Ignite solo genera
+    /// automáticamente las páginas de etiquetas en `/tags/`.
     var staticPages: [any StaticPage] {
-        BlogArchive()
+        BlogArchive(language: .spanish)
+        Home(language: .english)
+        BlogArchive(language: .english)
+        EnglishTagPage(tag: nil)
+        for tag in TagNames.english.keys.sorted() {
+            EnglishTagPage(tag: tag)
+        }
     }
 
     var articlePages: [any ArticlePage] {
@@ -48,132 +115,67 @@ struct RaulGallegoSite: Site {
 }
 
 struct Home: StaticPage {
+    let language: SiteLanguage
     var title = "Raúl Gallego"
-    var description = "Junior iOS Developer en Barcelona. Swift 6, SwiftUI, SwiftData, Swift Testing y desarrollo de productos reales para plataformas Apple."
     var image = URL(string: "https://kontroldev.github.io/og.png")
 
+    var description: String {
+        ProfileContent.content(for: language).pageDescription
+    }
+
+    var path: String {
+        language.path("/")
+    }
+
     var body: some HTML {
-        ProfileHome()
+        ProfileHome(language: language)
     }
 }
 
 struct ProfileHome: HTML {
+    let language: SiteLanguage
+
+    private var content: ProfileContent {
+        .content(for: language)
+    }
+
     var body: some HTML {
         Section {
             Section {
-                Text("KontrolDev · Barcelona").class("profile-kicker")
-                Text("Desarrollador iOS").font(.title1).class("profile-title")
-                Text("Desarrollo aplicaciones iOS nativas con Swift 6 y SwiftUI, cuidando la arquitectura, los datos, las pruebas y la experiencia de uso.")
-                    .class("profile-intro")
-                Text("Swift 6 · SwiftUI · SwiftData · Swift Testing")
-                    .class("profile-summary")
+                Text(content.kicker).class("profile-kicker")
+                Text(content.title).font(.title1).class("profile-title")
+                Text(content.intro).class("profile-intro")
+                Text(content.summary).class("profile-summary")
             }
             .class("profile-hero")
 
             Section {
-                Text("Desarrollo").font(.title2).class("section-title")
+                Text(content.experienceTitle).font(.title2).class("section-title")
 
-                ProfessionalCard(
-                    organization: "MacServiceBcn · Especialistas en Apple",
-                    role: "Técnico informático · Especialista en Apple",
-                    meta: "May. 2025–actualidad · Barcelona · Presencial",
-                    points: [
-                        "Encargado de Recepción y Atención al Cliente, responsable de la gestión integral del área de atención al cliente en un entorno tecnológico especializado en hardware de Apple.",
-                        "Combino este trabajo con el desarrollo de Viñe, haciendo evolucionar una base de código mantenible más allá de ejercicios y tutoriales."
-                    ],
-                    tags: ["Hardware de Apple", "Atención al cliente", "Swift", "SwiftUI"]
-                )
-
-                ProfessionalCard(
-                    organization: "Comunidades de soporte de Apple",
-                    role: "Colaborador",
-                    meta: "Jul. 2016–actualidad · 10 años contribuyendo",
-                    points: [
-                        "Ayudo a resolver incidencias relacionadas con macOS e iOS y comparto respuestas validadas y recomendadas por la comunidad.",
-                        "Esta trayectoria refuerza mi capacidad de análisis, comunicación y resolución de problemas dentro del ecosistema Apple."
-                    ],
-                    tags: ["Ecosistema Apple", "Soporte técnico", "Comunidad", "Resolución de problemas"]
-                )
-
-                ProfessionalCard(
-                    organization: "Comunidad MoureDev",
-                    role: "Moderador y colaborador",
-                    meta: "Comunidad de desarrollo de software",
-                    points: [
-                        "Facilito conversaciones, comparto conocimiento y ayudo a mantener una experiencia positiva para la comunidad.",
-                        "Participo en iniciativas colaborativas y conversaciones técnicas sobre Swift."
-                    ],
-                    tags: ["Comunidad", "Mentoría", "Swift", "Colaboración"]
-                )
+                ForEach(content.experience) { entry in
+                    ProfessionalCard(entry: entry)
+                }
             }
             .class("profile-section")
             .id("experiencia")
 
             Section {
-                Text("Formación").font(.title2).class("section-title")
+                Text(content.educationTitle).font(.title2).class("section-title")
 
-                ProfessionalCard(
-                    organization: "Apple Coding Academy",
-                    role: "Formación avanzada en desarrollo Apple",
-                    meta: "2024–2025",
-                    points: [
-                        "Swift 6, SwiftUI, patrones de desarrollo y arquitectura.",
-                        "SwiftData, concurrencia con async/await, trabajo en red y Swift Testing."
-                    ],
-                    tags: ["Swift 6", "SwiftUI", "SwiftData", "Swift Testing"]
-                )
+                ForEach(content.education) { entry in
+                    ProfessionalCard(entry: entry)
+                }
             }
             .class("profile-section")
             .id("formacion")
 
             Section {
-                Text("Proyectos").font(.title2).class("section-title")
+                Text(content.projectsTitle).font(.title2).class("section-title")
 
                 Section {
-                    ProjectCard(
-                        name: "Viñe",
-                        status: "Disponible en la App Store",
-                        description: "Aplicación iOS para organizar colecciones de cómics, seguir series y próximos lanzamientos, e importar y leer archivos CBZ y PDF.",
-                        links: [
-                            ProjectLink(title: "Web ↗", url: "https://kontroldesignstudio.com/vine"),
-                            ProjectLink(title: "App Store ↗", url: "https://apps.apple.com/es/app/vi%C3%B1e/id6809613945")
-                        ],
-                        tags: ["Swift 6", "SwiftUI", "SwiftData", "StoreKit 2", "PDFKit"]
-                    )
-
-                    ProjectCard(
-                        name: "Vozenta",
-                        status: "En desarrollo",
-                        description: "Aplicación para Mac que transcribe audio y vídeo en local con modelos de Whisper, sin cuentas ni servidores externos.",
-                        links: [
-                            ProjectLink(title: "Ver web ↗", url: "https://kontroldesignstudio.com/vozenta")
-                        ],
-                        tags: ["Swift", "SwiftUI", "macOS", "Whisper"]
-                    )
-
-                    ProjectCard(
-                        name: "Dragon Ball",
-                        status: "Proyecto colaborativo",
-                        description: "Aplicación iOS con una wiki y buscador de personajes, favoritos persistentes, consumo de una API pública y minijuegos.",
-                        url: "https://github.com/kontroldev/Proyecto-Dragon-ball-Swift",
-                        tags: ["Swift 6", "SwiftUI", "API REST", "Firebase", "async/await"]
-                    )
-
-                    ProjectCard(
-                        name: "Proyecto Pomodoro",
-                        status: "Proyecto colaborativo",
-                        description: "Aplicación de productividad con métricas y estadísticas, desarrollada en colaboración con la comunidad MoureDev.",
-                        url: "https://github.com/kontroldev/Proyecto_1_Pomodoro",
-                        tags: ["Swift", "SwiftUI", "Colaboración"]
-                    )
-
-                    ProjectCard(
-                        name: "Mini‑Proyectos SwiftUI",
-                        status: "Laboratorio",
-                        description: "Colección de pequeñas aplicaciones para explorar componentes, patrones y posibilidades de SwiftUI.",
-                        url: "https://github.com/kontroldev/Mini-Proyectos-SwiftUI",
-                        tags: ["SwiftUI", "iOS", "Prototipos"]
-                    )
+                    ForEach(content.projects) { project in
+                        ProjectCard(project: project)
+                    }
                 }
                 .class("project-list")
             }
@@ -181,16 +183,16 @@ struct ProfileHome: HTML {
             .id("proyectos")
 
             Section {
-                Text("Busco mi próximo equipo iOS").font(.title2)
-                Text("Quiero incorporarme como Junior iOS Developer a un equipo donde pueda seguir creciendo y participar en productos que lleguen a usuarios reales.")
-                Link("Contactar por LinkedIn ↗", target: "https://www.linkedin.com/in/raulgallegoalonso/").class("career-cta")
+                Text(content.careerTitle).font(.title2)
+                Text(content.careerText)
+                Link(content.careerLink, target: ProfileContent.linkedInURL).class("career-cta")
             }
             .class("career-callout")
 
             Section {
-                Text("Escribo sobre el proceso, no solo sobre el resultado.").font(.title2)
-                Text("En el blog documento decisiones, errores y aprendizajes mientras construyo Viñe y otros proyectos para plataformas Apple.")
-                Link("Leer el blog →", target: "/blog/").class("profile-cta")
+                Text(content.blogTitle).font(.title2)
+                Text(content.blogText)
+                Link(content.blogLink, target: language.path("/blog/")).class("profile-cta")
             }
             .class("blog-callout")
         }
@@ -200,65 +202,44 @@ struct ProfileHome: HTML {
 }
 
 struct ProfessionalCard: HTML {
-    let organization: String
-    let role: String
-    let meta: String
-    let points: [String]
-    let tags: [String]
+    let entry: ProfessionalEntry
 
     var body: some HTML {
         Section {
             Section {
-                Text(organization).font(.title3)
-                Text(role).class("professional-role")
-                Text(meta).class("professional-meta")
+                Text(entry.organization).font(.title3)
+                Text(entry.role).class("professional-role")
+                Text(entry.meta).class("professional-meta")
             }
             .class("professional-heading")
 
             Section {
-                ForEach(points) { point in
+                ForEach(entry.points) { point in
                     Text(point).class("professional-point")
                 }
             }
             .class("professional-copy")
 
-            TagRow(tags: tags)
+            TagRow(tags: entry.tags)
         }
         .class("professional-card")
     }
 }
 
 struct ProjectCard: HTML {
-    let name: String
-    let status: String
-    let description: String
-    let links: [ProjectLink]
-    let tags: [String]
-
-    /// Convenience initializer for projects that only link to their repository.
-    init(name: String, status: String, description: String, url: String, tags: [String]) {
-        self.init(name: name, status: status, description: description, links: [ProjectLink(title: "Ver repositorio ↗", url: url)], tags: tags)
-    }
-
-    init(name: String, status: String, description: String, links: [ProjectLink], tags: [String]) {
-        self.name = name
-        self.status = status
-        self.description = description
-        self.links = links
-        self.tags = tags
-    }
+    let project: ProjectEntry
 
     var body: some HTML {
         Section {
             Section {
-                Text(name).font(.title3)
-                Text(status).class("project-status")
+                Text(project.name).font(.title3)
+                Text(project.status).class("project-status")
             }
             .class("project-heading")
-            Text(description).class("project-description")
-            TagRow(tags: tags)
+            Text(project.description).class("project-description")
+            TagRow(tags: project.tags)
             Section {
-                ForEach(links) { link in
+                ForEach(project.links) { link in
                     Link(link.title, target: link.url).class("project-link")
                 }
             }
@@ -266,11 +247,6 @@ struct ProjectCard: HTML {
         }
         .class("project-profile-card")
     }
-}
-
-struct ProjectLink {
-    let title: String
-    let url: String
 }
 
 struct TagRow: HTML {
@@ -289,28 +265,36 @@ struct TagRow: HTML {
 struct BlogArchive: StaticPage {
     @Environment(\.articles) private var articles
 
+    let language: SiteLanguage
     var title = "Blog"
-    var description = "Swift, Viñe y el trabajo detrás de cada decisión."
-    var path = "/blog/"
+
+    var description: String {
+        language.strings.blogDescription
+    }
+
+    var path: String {
+        language.path("/blog/")
+    }
 
     private var notes: [Article] {
-        articles.typed("blog").sorted { $0.date > $1.date }
+        articles.typed(language.articleType).sorted { $0.date > $1.date }
     }
 
     var body: some HTML {
-        BlogListing(articles: notes)
+        BlogListing(articles: notes, language: language)
     }
 }
 
 struct BlogListing: HTML {
     let articles: [Article]
+    let language: SiteLanguage
 
     var body: some HTML {
         Section {
-            Text("Cuaderno de desarrollo").class("blog-kicker")
+            Text(language.strings.blogKicker).class("blog-kicker")
             Text("Blog").font(.title1).class("page-title")
 
-            NoteFilters()
+            NoteFilters(language: language)
 
             Section {
                 ForEach(articles) { article in
@@ -327,8 +311,13 @@ struct BlogListing: HTML {
 struct NoteCard: HTML {
     let article: Article
 
+    private var language: SiteLanguage {
+        SiteLanguage(article: article)
+    }
+
     private var displayTags: [String] {
-        Array((article.tags ?? ["Nota"]).prefix(3))
+        guard let tags = article.tags else { return [language.strings.defaultTag] }
+        return tags.prefix(3).map { TagNames.displayName($0, in: language) }
     }
 
     var body: some HTML {
@@ -352,7 +341,7 @@ struct NoteCard: HTML {
                 }
                 .class("note-card-tags")
 
-                Text(formatNumericDate(article.date)).class("note-card-date")
+                Text(formatNumericDate(article.date, in: language)).class("note-card-date")
             }
             .class("note-card-footer")
         }
@@ -361,14 +350,19 @@ struct NoteCard: HTML {
 }
 
 struct NoteFilters: HTML {
+    let language: SiteLanguage
+
+    /// Etiquetas que aparecen como filtros rápidos encima de las notas.
+    private let filterTags = ["Viñe", "Swift", "SwiftUI", "Producto"]
+
     var body: some HTML {
         Section {
-            Link("Todos", target: "/blog/").class("filter-chip active")
-            Link("Viñe", target: "/tags/vine/").class("filter-chip")
-            Link("Swift", target: "/tags/swift/").class("filter-chip")
-            Link("SwiftUI", target: "/tags/swift-u-i/").class("filter-chip")
-            Link("Producto", target: "/tags/producto/").class("filter-chip")
-            Link("◔  RSS", target: "/feed.rss").class("rss-link")
+            Link(language.strings.allFilter, target: language.path("/blog/")).class("filter-chip active")
+            ForEach(filterTags) { tag in
+                Link(TagNames.displayName(tag, in: language), target: TagNames.path(for: tag, in: language))
+                    .class("filter-chip")
+            }
+            Link("◔  RSS", target: language.path("/feed.rss")).class("rss-link")
         }
         .class("note-filters")
     }
@@ -376,9 +370,10 @@ struct NoteFilters: HTML {
 
 struct NoteArticle: ArticlePage {
     var body: some HTML {
+        let language = SiteLanguage(article: article)
         Group {
             Section {
-                Link("← Todas las notas", target: "/blog/").class("article-back")
+                Link(language.strings.allNotes, target: language.path("/blog/")).class("article-back")
                 Text(article.title).font(.title1).class("article-title")
                 Image(articleImagePath(article), description: article.imageDescription)
                     .class("article-image")
@@ -392,22 +387,66 @@ struct NoteArticle: ArticlePage {
             .class("article-body")
 
             Section {
-                Link("Volver a todas las notas", target: "/blog/").class("back-button")
+                Link(language.strings.backToAllNotes, target: language.path("/blog/")).class("back-button")
             }
             .class("article-footer shell")
         }
     }
 }
 
+/// Páginas de etiquetas en español. Ignite las genera en `/tags/`.
 struct NotesTagPage: TagPage {
     private var notes: [Article] {
-        tag.articles.filter { $0.type == "blog" }.sorted { $0.date > $1.date }
+        tag.articles.filter { $0.type == SiteLanguage.spanish.articleType }.sorted { $0.date > $1.date }
     }
 
     var body: some HTML {
+        TagListing(
+            title: tag.name == "All Tags" ? SiteStrings.spanish.allTags : tag.name,
+            notes: notes,
+            language: .spanish
+        )
+    }
+}
+
+/// Páginas de etiquetas en inglés, en `/en/tags/`. Con `tag` a `nil` lista todas las notas.
+struct EnglishTagPage: StaticPage {
+    @Environment(\.articles) private var articles
+
+    let tag: String?
+
+    var title: String {
+        tag.map { TagNames.displayName($0, in: .english) } ?? SiteStrings.english.tagsTitle
+    }
+
+    var path: String {
+        tag.map { TagNames.path(for: $0, in: .english) } ?? SiteLanguage.english.path("/tags/")
+    }
+
+    private var notes: [Article] {
+        articles.typed(SiteLanguage.english.articleType)
+            .filter { article in tag.map { article.tags?.contains($0) == true } ?? true }
+            .sorted { $0.date > $1.date }
+    }
+
+    var body: some HTML {
+        TagListing(
+            title: tag.map { TagNames.displayName($0, in: .english) } ?? SiteStrings.english.allTags,
+            notes: notes,
+            language: .english
+        )
+    }
+}
+
+struct TagListing: HTML {
+    let title: String
+    let notes: [Article]
+    let language: SiteLanguage
+
+    var body: some HTML {
         Section {
-            Link("← Todas las notas", target: "/blog/").class("article-back")
-            Text(tag.name == "All Tags" ? "Todas" : tag.name).font(.title1).class("page-title")
+            Link(language.strings.allNotes, target: language.path("/blog/")).class("article-back")
+            Text(title).font(.title1).class("page-title")
 
             Section {
                 ForEach(notes) { article in
@@ -419,20 +458,6 @@ struct NotesTagPage: TagPage {
         .class("tag-page shell")
         .id("contenido")
     }
-}
-
-func formatDate(_ date: Date) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "es_ES")
-    formatter.dateFormat = "d MMM yyyy"
-    return formatter.string(from: date)
-}
-
-func formatNumericDate(_ date: Date) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "es_ES")
-    formatter.dateFormat = "dd/MM/yy"
-    return formatter.string(from: date)
 }
 
 private func articleImagePath(_ article: Article) -> String {
@@ -453,12 +478,17 @@ func articleBody(_ html: String) -> String {
     return String(html[end.upperBound...])
 }
 
+extension String {
+    func trimmingSuffix(_ suffix: String) -> String {
+        hasSuffix(suffix) && count > suffix.count ? String(dropLast(suffix.count)) : self
+    }
+}
+
 /// Genera el sitio completo en la carpeta `Build` del directorio indicado.
 @MainActor
 public func publishSite(from sourceDirectory: URL) async throws {
     var site = RaulGallegoSite()
-    try await site.publish(
-        sourceDirectory: sourceDirectory,
-        buildDirectory: sourceDirectory.appending(path: "Build")
-    )
+    let buildDirectory = sourceDirectory.appending(path: "Build")
+    try await site.publish(sourceDirectory: sourceDirectory, buildDirectory: buildDirectory)
+    try EnglishPostProcessor(sourceDirectory: sourceDirectory, buildDirectory: buildDirectory, site: site).run()
 }

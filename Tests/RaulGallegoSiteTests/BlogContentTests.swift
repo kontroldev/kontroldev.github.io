@@ -8,7 +8,7 @@ struct BlogContentTests {
         #expect(!ProjectFiles.blogArticles.isEmpty)
     }
 
-    @Test("Cada artículo tiene los metadatos obligatorios", arguments: ProjectFiles.blogArticles)
+    @Test("Cada artículo tiene los metadatos obligatorios", arguments: ProjectFiles.allBlogArticles)
     func requiredMetadata(article: URL) throws {
         let metadata = try #require(frontMatter(of: ProjectFiles.contents(of: article)))
 
@@ -18,7 +18,7 @@ struct BlogContentTests {
         }
     }
 
-    @Test("La fecha tiene el formato yyyy-MM-dd", arguments: ProjectFiles.blogArticles)
+    @Test("La fecha tiene el formato yyyy-MM-dd", arguments: ProjectFiles.allBlogArticles)
     func validDate(article: URL) throws {
         let metadata = try #require(frontMatter(of: ProjectFiles.contents(of: article)))
         let date = try #require(metadata["date"])
@@ -29,7 +29,7 @@ struct BlogContentTests {
         #expect(formatter.date(from: date) != nil, "Fecha no válida: \(date)")
     }
 
-    @Test("La imagen de portada existe en Assets", arguments: ProjectFiles.blogArticles)
+    @Test("La imagen de portada existe en Assets", arguments: ProjectFiles.allBlogArticles)
     func coverImageExists(article: URL) throws {
         let metadata = try #require(frontMatter(of: ProjectFiles.contents(of: article)))
         let image = try #require(metadata["image"])
@@ -42,9 +42,9 @@ struct BlogContentTests {
         )
     }
 
-    @Test("No hay títulos repetidos")
-    func uniqueTitles() throws {
-        let titles = try ProjectFiles.blogArticles.compactMap {
+    @Test("No hay títulos repetidos", arguments: [ProjectFiles.blogArticles, ProjectFiles.englishBlogArticles])
+    func uniqueTitles(articles: [URL]) throws {
+        let titles = try articles.compactMap {
             frontMatter(of: try ProjectFiles.contents(of: $0))?["title"]
         }
         #expect(Set(titles).count == titles.count)

@@ -9,12 +9,27 @@ enum ProjectFiles {
         .deletingLastPathComponent()
 
     static let blogDirectory = root.appending(path: "Content/blog")
+    static let englishBlogDirectory = root.appending(path: "Content/en/blog")
     static let assetsDirectory = root.appending(path: "Assets")
 
     /// Todos los artículos en Markdown de `Content/blog`.
     static var blogArticles: [URL] {
+        markdownFiles(in: blogDirectory)
+    }
+
+    /// Las traducciones al inglés de `Content/en/blog`.
+    static var englishBlogArticles: [URL] {
+        markdownFiles(in: englishBlogDirectory)
+    }
+
+    /// Notas de los dos idiomas.
+    static var allBlogArticles: [URL] {
+        blogArticles + englishBlogArticles
+    }
+
+    private static func markdownFiles(in directory: URL) -> [URL] {
         let files = (try? FileManager.default.contentsOfDirectory(
-            at: blogDirectory,
+            at: directory,
             includingPropertiesForKeys: nil
         )) ?? []
         return files

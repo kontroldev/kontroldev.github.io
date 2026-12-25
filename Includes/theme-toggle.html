@@ -1,0 +1,13 @@
+<script>
+  (() => {
+    const root = document.documentElement;
+    const button = document.getElementById("theme-toggle");
+    const saved = localStorage.getItem("kontroldev-theme");
+    if (saved) root.dataset.theme = saved;
+    button?.addEventListener("click", () => {
+      const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+      root.dataset.theme = dark ? "light" : "dark";
+      localStorage.setItem("kontroldev-theme", root.dataset.theme);
+    });
+  })();
+</script>

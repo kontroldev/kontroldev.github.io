@@ -114,6 +114,11 @@ button:focus-visible {
   gap: 16px;
 }
 .nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* Enlace a la misma página en el otro idioma (ES/EN) */
+.lang-switch {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
 #theme-toggle {
   width: 30px;
   height: 30px;
@@ -752,8 +757,8 @@ button:focus-visible {
   .signature-mark { width: 27px; height: 27px; border-radius: 8px; }
   .nav-links { justify-content: flex-end; gap: 12px; font-size: 14px; }
   .nav-links a:nth-child(-n+2),
-  .nav-tools > a { display: none; }
-  .nav-tools { gap: 0; }
+  .nav-tools > a:not(.lang-switch) { display: none; }
+  .nav-tools { gap: 8px; }
   .blog-home,
   .tag-page { padding-top: 24px; }
   .profile-home { padding-top: 18px; }
