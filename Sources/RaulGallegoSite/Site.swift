@@ -435,7 +435,6 @@ func formatNumericDate(_ date: Date) -> String {
     return formatter.string(from: date)
 }
 
-@MainActor
 private func articleImagePath(_ article: Article) -> String {
     imagePath(for: article.image)
 }

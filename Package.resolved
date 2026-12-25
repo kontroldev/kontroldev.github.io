@@ -1,13 +1,13 @@
 {
-  "originHash" : "3a6976567ff6bda6b8d40610d5a1a1de404dedd9e9b1ae253234798144faebf6",
+  "originHash" : "f4a585e63f00c08b47076ed081edf8ad889b0eb4e7fd7abefdb56851cf49a454",
   "pins" : [
     {
       "identity" : "ignite",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/twostraws/Ignite.git",
       "state" : {
-        "revision" : "34d8429331540a70e7ef20f1e7c79200feac9301",
-        "version" : "0.6.9"
+        "revision" : "eb4c031d3298825a707fb23741f827409282cce4",
+        "version" : "0.7.2"
       }
     },
     {
